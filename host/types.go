@@ -5,10 +5,11 @@ import "net/netip"
 // HostVersion es la versión del native messaging host.
 // Se mantiene alineada con la versión de la extensión (manifest.json):
 // extensión y host se versionan juntos como una unidad.
-const HostVersion = "0.2.4"
+const HostVersion = "0.2.5"
 
 // NativeMessagingHost es el nombre registrado del host. Debe coincidir con:
-//   - el campo "name" del manifest de Native Messaging (com.wireguardext.host.json)
+//   - el campo "name" del manifest de Native Messaging que genera
+//     `wireguardext-host install` (com.wireguardext.host.json)
 //   - el string pasado a chrome.runtime.connectNative en la extensión
 const NativeMessagingHost = "com.wireguardext.host"
 
