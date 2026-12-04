@@ -1,103 +1,68 @@
-# Instala el native messaging host de WireGuardExt para Chrome/Edge en Windows.
-# Registra en HKCU (no requiere administrador).
+# install.ps1 — wrapper de desarrollo para instalar el host de WireGuardExt.
+#
+# La instalación la hace el propio binario del host (subcomando "install",
+# ver host/install.go): copia el .exe a %LOCALAPPDATA%\wireguardext\, genera
+# el manifest de Native Messaging con el ID fijo de la extensión
+# (ngfheojelhaaceelejicpkdfagmhkoam) y lo registra en Chrome y Edge (HKCU,
+# sin administrador). Este script solo localiza el binario (o lo compila con
+# Go si hace falta) y le pasa el subcomando.
 #
 # Uso (PowerShell):
-#   .\install.ps1                          # pide el ID de extensión
-#   .\install.ps1 -ExtensionId <id>       # con ID dado
+#   .\install.ps1                       # instala con el ID fijo de la extensión
+#   .\install.ps1 --extension-id <id>   # sobrescribe el ID (desarrollo)
+#
+# Usuario final: no necesitas este script ni PowerShell. Descarga el .zip de
+# la release, extráelo y ejecuta  .\wireguardext-host.exe install
+# (o usa el instalador de un comando:  irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex).
 #
 # ---------------------------------------------------------------------------
-# ¿No te deja ejecutar el script? (error "no se puede cargar porque la
+# ¿No te deja ejecutar este script? (error "no se puede cargar porque la
 # ejecución de scripts está deshabilitada en este sistema")
 #
-# Windows trae ExecutionPolicy restringida por defecto. Tres opciones:
+# Windows trae ExecutionPolicy restringida por defecto. Opciones:
 #
 #   A) Ejecutar esta vez sin cambiar la global (recomendado, solo esta sesión):
 #        powershell -ExecutionPolicy Bypass -File .\install.ps1
 #
-#   B) Desactivar la restricción SOLO en la sesión actual de PowerShell:
-#        Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-#        .\install.ps1
-#
-#   C) Permitir scripts para tu usuario de forma permanente:
-#        Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-#        .\install.ps1
-#
-#   (RemoteSigned permite scripts locales firmados/descargados; sigue
-#    requiriendo firma para scripts descargados de Internet.)
+#   B) Saltarla por completo: el binario .exe se autoinstala, no hace falta
+#      PowerShell. Extrae el .zip de la release y ejecuta:
+#        .\wireguardext-host.exe install
 # ---------------------------------------------------------------------------
 
 param(
-    [Parameter(Mandatory=$false)]
-    [string]$ExtensionId
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$Rest
 )
 
 $ErrorActionPreference = "Stop"
-$HostName = "com.wireguardext.host"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $ProjectDir = Split-Path -Parent $ScriptDir
 
 # --- Localizar el binario del host ---
-# Orden de busqueda:
-#   1. Mismo directorio que este script (como viene en el .zip de la release:
-#      el .exe va junto a install.ps1).
-#   2. ..\host\wireguardext-host.exe (arbol de desarrollo / compilacion local).
-#   3. Si no existe y hay Go, se compila desde las fuentes.
-$HostBin = Join-Path $ScriptDir "wireguardext-host.exe"
-if (-not (Test-Path $HostBin)) {
-    $HostBin = Join-Path $ProjectDir "host\wireguardext-host.exe"
+# Orden de búsqueda: junto a este script (paquete de release), en host\
+# (árbol de desarrollo) y, como último recurso, construirlo con Go.
+$HostBin = $null
+foreach ($cand in @(
+        (Join-Path $ScriptDir "wireguardext-host.exe"),
+        (Join-Path $ProjectDir "host\wireguardext-host.exe"),
+        (Join-Path $ScriptDir "wireguardext-host"),
+        (Join-Path $ProjectDir "host\wireguardext-host"))) {
+    if (Test-Path $cand) { $HostBin = $cand; break }
 }
 
-# --- ID de extensión ---
-if (-not $ExtensionId) {
-    Write-Host "Introduce el ID de la extensión (lo ves en chrome://extensions):" -ForegroundColor Cyan
-    $ExtensionId = Read-Host
-}
-if ($ExtensionId -notmatch '^[a-p]{32}$') {
-    Write-Error "El ID de extensión debe tener 32 caracteres entre a y p."
-    exit 1
-}
-
-# --- Verificar binario ---
-if (-not (Test-Path $HostBin)) {
+if (-not $HostBin) {
     if (Get-Command go -ErrorAction SilentlyContinue) {
         Write-Host "Construyendo el host con Go..." -ForegroundColor Yellow
+        $out = Join-Path $ProjectDir "host\wireguardext-host.exe"
         Push-Location (Join-Path $ProjectDir "host")
-        go build -o $HostBin .
+        go build -o $out .
         Pop-Location
+        $HostBin = $out
     } else {
-        Write-Error "No se encontro el binario '$HostBin' ni Go para construirlo. Instala Go desde https://go.dev/dl/."
+        Write-Error "No se encontro el binario del host ni Go para construirlo. Descarga el paquete de la release: https://github.com/yoprogramo/wireguardext/releases/latest"
         exit 1
     }
 }
 
-# --- Directorio de instalación ---
-$InstallDir = Join-Path $env:LOCALAPPDATA "wireguardext"
-New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-Copy-Item $HostBin (Join-Path $InstallDir "wireguardext-host.exe") -Force
-$HostPath = Join-Path $InstallDir "wireguardext-host.exe"
-
-# --- Generar manifest ---
-$ManifestTemplate = Join-Path $ScriptDir "$HostName.json"
-$ManifestOut = Join-Path $InstallDir "$HostName.json"
-(Get-Content $ManifestTemplate) `
-    -replace '__HOST_PATH_PLACEHOLDER__', ($HostPath -replace '\\', '\\') `
-    -replace '__EXTENSION_ID_PLACEHOLDER__', $ExtensionId |
-    Set-Content $ManifestOut
-
-# --- Registrar en Chrome (HKCU, no requiere admin) ---
-$chromeKey = "HKCU:\SOFTWARE\Google\Chrome\NativeMessagingHosts\$HostName"
-New-Item -Path $chromeKey -Force | Out-Null
-Set-ItemProperty -Path $chromeKey -Name "(Default)" -Value $ManifestOut
-
-# --- Registrar en Edge ---
-$edgeKey = "HKCU:\SOFTWARE\Microsoft\Edge\NativeMessagingHosts\$HostName"
-New-Item -Path $edgeKey -Force | Out-Null
-Set-ItemProperty -Path $edgeKey -Name "(Default)" -Value $ManifestOut
-
-Write-Host ""
-Write-Host "Instalacion completada." -ForegroundColor Green
-Write-Host "  Binario:   $HostPath"
-Write-Host "  Manifest:  $ManifestOut"
-Write-Host "  Registro:  Chrome y Edge (HKCU)"
-Write-Host ""
-Write-Host "Carga la extension en chrome://extensions (modo desarrollador) y recarga el service worker."
+& $HostBin install @Rest
+exit $LASTEXITCODE

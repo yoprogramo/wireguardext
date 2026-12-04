@@ -124,29 +124,32 @@ Route browser traffic through a user-configured WireGuard VPN tunnel, without af
 
 ---
 
-## 5. Tras la primera publicación: el ID del host
+## 5. El ID del host: ya resuelto
 
-La CWS asigna un **ID de extensión** al publicar (ej.
-`abcdefghijklmnopqrstuvwxyzabcdef`). Este ID es el que debe registrarse en el
-**native messaging host** del usuario para que la extensión pueda hablar con él.
+El ID de extensión de WireGuardExt es **fijo**:
+`ngfheojelhaaceelejicpkdfagmhkoam`. Está horneado en el manifest del host que
+genera `wireguardext-host install`, así que el usuario no introduce ningún ID
+en ningún momento.
 
-El flujo de instalación del host ya lo gestiona:
+El flujo de instalación del host (lo gestiona el propio binario, auto-instalable):
 
 ```bash
-./install.sh <extension-id>                                    # Linux/macOS
-powershell -ExecutionPolicy Bypass -File .\install.ps1         # Windows (pide el ID)
+# Instalador de un comando (lo que muestra la página de onboarding de la extensión)
+curl -fsSL https://yoprogramo.github.io/wireguardext/install.sh | bash   # Linux/macOS
+irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex          # Windows
 ```
 
-> En Windows el flag `-ExecutionPolicy Bypass` es necesario porque la
-> ejecución de scripts viene deshabilitada por defecto; sin él el usuario ve
-> «no se puede cargar porque la ejecución de scripts está deshabilitada en
-> este sistema». Alternativamente puede fijarlo una sola vez con
-> `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
+> En Windows, el instalador de un comando se ejecuta vía `Invoke-Expression`,
+> por lo que la ExecutionPolicy (deshabilitada por defecto) no bloquea nada.
+> La instalación manual tampoco necesita PowerShell: se ejecuta directamente
+> `wireguardext-host.exe install` desde cmd o el explorador de archivos.
 
-> **Nota sobre forzar un ID:** si quieres que el ID sea predecible *antes* de
-> subir la primera versión, puedes subir el `.zip` una vez, anotar el ID, y
-> luego seguir publicando. No necesitas generar una clave `.pem` privada
-> salvo que quieras mantener el mismo ID en stores/derivados.
+> **Nota sobre el ID fijo:** se consigue con la clave pública (`"key"`) en
+> `extension/manifest.json`, extraída del `.crx` publicado por la CWS. El
+> `.zip` que se sube a la tienda se genera sin ese campo (ver
+> `build/package.sh`), porque Google rechaza paquetes con `key` embebida; la
+> clave solo se conserva en el árbol de fuentes y en el `.zip` de las releases
+> para cargas descomprimidas.
 
 ---
 

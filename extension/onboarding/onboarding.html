@@ -13,32 +13,22 @@
 
   <main class="steps">
     <section class="step">
-      <h2 data-i18n="onboarding_step1_title">1. Download</h2>
+      <h2 data-i18n="onboarding_step1_title">1. Install the host</h2>
       <p data-i18n="onboarding_step1_desc"></p>
-      <a id="releases-link" class="btn btn-primary" target="_blank" rel="noopener"
-         data-i18n="onboarding_releases_btn">Open the releases page</a>
+      <div class="cmd-box">
+        <code id="install-cmd" class="mono-line"></code>
+        <button id="btn-copy" class="btn btn-primary" data-i18n="onboarding_copy_btn">Copy command</button>
+      </div>
+      <p class="hint">
+        <span data-i18n="onboarding_manual_hint"></span>
+        <a id="releases-link" target="_blank" rel="noopener"
+           data-i18n="onboarding_releases_btn">Open the releases page</a>
+      </p>
     </section>
 
     <section class="step">
-      <h2 data-i18n="onboarding_step2_title">2. Decompress</h2>
-      <!-- Se rellena según el SO detectado por JS -->
-      <p id="step2-desc" class="mono-line"></p>
-    </section>
-
-    <section class="step">
-      <h2 data-i18n="onboarding_step3_title">3. Run installer</h2>
-      <p id="step3-desc" class="mono-line"></p>
-    </section>
-
-    <section class="step extid-box">
-      <label for="ext-id" data-i18n="onboarding_extid_label"></label>
-      <input id="ext-id" class="ext-id" readonly />
-      <small class="hint" data-i18n="onboarding_extid_hint"></small>
-    </section>
-
-    <section class="step">
-      <h2 data-i18n="onboarding_step4_title">4. Reload</h2>
-      <p data-i18n="onboarding_step4_desc"></p>
+      <h2 data-i18n="onboarding_step2_title">2. Reload the extension</h2>
+      <p data-i18n="onboarding_step2_desc"></p>
       <button id="btn-check" class="btn btn-primary" data-i18n="onboarding_done_btn">Check connection</button>
       <p id="status-msg" class="status"></p>
     </section>

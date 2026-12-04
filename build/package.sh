@@ -11,6 +11,9 @@
 #   dist/wireguardext-host-windows-amd64.zip
 #   dist/wireguardext-host-windows-arm64.zip
 #
+# Cada paquete del host contiene el binario auto-instalable (ejecutar
+# `wireguardext-host install` tras extraerlo) y el README.
+#
 # Uso:
 #   ./build/package.sh              # todo
 #   ./build/package.sh extension    # solo la extensión
@@ -28,7 +31,6 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
 HOST_DIR="$ROOT_DIR/host"
 EXT_DIR="$ROOT_DIR/extension"
-INSTALL_DIR="$ROOT_DIR/install"
 
 # Versión: se lee del manifest de la extensión (source of truth).
 VERSION="$(python3 -c "import json; print(json.load(open('$EXT_DIR/manifest.json'))['version'])")"
@@ -121,10 +123,8 @@ build_host() {
         continue
       }
 
-    # Copiar instaladores y manifest NM junto al binario.
-    cp "$INSTALL_DIR/install.sh" "$staging/" 2>/dev/null || true
-    cp "$INSTALL_DIR/install.ps1" "$staging/" 2>/dev/null || true
-    cp "$INSTALL_DIR/com.wireguardext.host.json" "$staging/" 2>/dev/null || true
+    # El binario es auto-instalable (`wireguardext-host install`), así que el
+    # paquete solo necesita el binario y el README.
     cp "$ROOT_DIR/README.md" "$staging/README.md"
 
     # Empaquetar según SO.

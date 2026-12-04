@@ -1,17 +1,20 @@
 // onboarding.js — Página de ayuda para instalar el componente host nativo.
 //
-// Detecta el SO del usuario para mostrar los comandos correctos, rellena el
-// ID de extensión y ofrece un botón para comprobar si el host ya responde.
+// El host es auto-instalable (`wireguardext-host install`) y el ID de la
+// extensión es fijo (clave pública "key" del manifest), así que el usuario
+// solo necesita ejecutar un comando para su SO. La página muestra ese
+// comando con un botón de copiar y un botón para comprobar la conexión.
 
 import { applyI18n, t } from "../lib/i18n.js";
 
 applyI18n(document);
 
-// --- Enlace a las releases ---
+// --- Enlaces ---
+const SITE_URL = "https://yoprogramo.github.io/wireguardext";
 const RELEASES_URL = "https://github.com/yoprogramo/wireguardext/releases/latest";
 document.getElementById("releases-link").href = RELEASES_URL;
 
-// --- Rellenar descripciones según el SO detectado ---
+// --- Comando de instalación según el SO detectado ---
 // navigator.platform está deprecated pero sigue disponible; userAgentData es
 // la alternativa moderna. Probamos ambas para robustez.
 function detectOS() {
@@ -23,27 +26,31 @@ function detectOS() {
 
 const os = detectOS();
 const isWindows = os.includes("win");
-const isMac = os.includes("mac");
 
-const step2Desc = document.getElementById("step2-desc");
-const step3Desc = document.getElementById("step3-desc");
+const installCmd = isWindows
+  ? `irm ${SITE_URL}/install.ps1 | iex`
+  : `curl -fsSL ${SITE_URL}/install.sh | bash`;
+document.getElementById("install-cmd").textContent = installCmd;
 
-if (isWindows) {
-  step2Desc.textContent = t("onboarding_step2_desc_windows");
-  step3Desc.textContent = t("onboarding_step3_desc_windows");
-} else if (isMac) {
-  step2Desc.textContent = t("onboarding_step2_desc_mac");
-  step3Desc.textContent = t("onboarding_step3_desc_linux_mac");
-} else {
-  // Linux y cualquier otro: instrucciones Unix.
-  step2Desc.textContent = t("onboarding_step2_desc_linux");
-  step3Desc.textContent = t("onboarding_step3_desc_linux_mac");
-}
-
-// --- ID de extensión ---
-// chrome.runtime.id contiene el ID de esta extensión (32 chars a-p en Chrome).
-const extIdInput = document.getElementById("ext-id");
-extIdInput.value = chrome.runtime.id || "";
+// --- Botón de copiar ---
+const btnCopy = document.getElementById("btn-copy");
+btnCopy.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(installCmd);
+  } catch (_) {
+    // Fallback para contextos sin Clipboard API disponible.
+    const ta = document.createElement("textarea");
+    ta.value = installCmd;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  btnCopy.textContent = t("onboarding_copied");
+  setTimeout(() => {
+    btnCopy.textContent = t("onboarding_copy_btn");
+  }, 2000);
+});
 
 // --- Botón de comprobación ---
 const btnCheck = document.getElementById("btn-check");

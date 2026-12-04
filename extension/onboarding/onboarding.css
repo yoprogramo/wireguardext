@@ -74,20 +74,23 @@ body {
   color: var(--text);
 }
 
-/* Caja del ID de extensión. */
-.extid-box { display: flex; flex-direction: column; gap: 6px; }
-.extid-box label { font-size: 13px; font-weight: 600; color: var(--text); }
-.ext-id {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 14px;
-  padding: 10px 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text);
-  width: 100%;
+/* Caja del comando de instalación (código + botón de copiar). */
+.cmd-box {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 12px;
 }
-.extid-box .hint { color: var(--text-dim); font-size: 12px; }
+.cmd-box .mono-line {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+.cmd-box .btn { flex-shrink: 0; }
+
+/* Pista de instalación manual. */
+.step .hint { color: var(--text-dim); font-size: 12px; }
 
 /* Botones. */
 .btn {

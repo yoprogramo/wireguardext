@@ -1,21 +1,43 @@
 package main
 
 import (
+	"fmt"
 	"os"
 )
 
 // main es el entry point del native messaging host.
 //
-// El host se comunica con la extensión por stdin/stdout usando el protocolo
-// Native Messaging de Chrome (mensajes JSON con prefijo de longitud de 4 bytes).
-// Todo logging de diagnóstico va a stderr, que Chrome captura en su log interno.
+// Con argumentos, ejecuta subcomandos de administración del propio binario
+// (install / uninstall / version / help — ver install.go). Sin argumentos se
+// comporta como native messaging host: se comunica con la extensión por
+// stdin/stdout usando el protocolo Native Messaging de Chrome (mensajes JSON
+// con prefijo de longitud de 4 bytes). Todo logging de diagnóstico va a
+// stderr, que Chrome captura en su log interno.
 //
-// Ciclo:
+// Ciclo del host:
 //  1. Leer mensaje de stdin (bloqueante).
 //  2. Despachar según Command.
 //  3. Enviar respuesta(s) a stdout.
 //  4. Repetir hasta EOF en stdin (la extensión cerró el port o el navegador cerró).
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "install":
+			os.Exit(runInstall(os.Args[2:]))
+		case "uninstall":
+			os.Exit(runUninstall(os.Args[2:]))
+		case "version", "--version", "-version":
+			fmt.Println("wireguardext-host " + HostVersion)
+			return
+		case "help", "--help", "-h":
+			printUsage()
+			return
+		}
+		fmt.Fprintf(os.Stderr, "Argumento desconocido: %q\n\n", os.Args[1])
+		printUsage()
+		os.Exit(2)
+	}
+
 	for {
 		msg, err := readMessage(os.Stdin)
 		if err != nil {

@@ -44,25 +44,35 @@ Solo el navegador pasa por la VPN; el resto de las conexiones del sistema quedan
 La forma más sencilla: instala la extensión directamente desde la Chrome Web Store (en cuanto se publique). Como la CWS **no permite empaquetar el binario del host dentro de la extensión**, el componente host se instala aparte, pero la propia extensión te guía:
 
 1. Instala **WireGuardExt** desde la Chrome Web Store.
-2. Al abrir el popup por primera vez verás el aviso **«Host component not installed»**. Pulsa **«Install the host component»**: se abre una página de ayuda con instrucciones para tu sistema operativo y el ID de tu extensión ya rellenado.
-3. Descarga el paquete del host para tu SO desde la [última release](https://github.com/yoprogramo/wireguardext/releases/latest), ejecuta el instalador (`install.sh` / `install.ps1`) pegando el ID y recarga la extensión.
+2. Al abrir el popup por primera vez verás el aviso **«Host component not installed»**. Pulsa **«Install the host component»**: se abre una página de ayuda con el comando de instalación para tu sistema operativo.
+3. Copia el comando y ejecútalo (terminal en Linux/macOS, PowerShell en Windows). Descarga, instala y registra el host automáticamente.
+4. Recarga la extensión.
 
 > Política de privacidad: <https://yoprogramo.github.io/wireguardext/>
 
 ## Instalación (usuario final)
 
-Esta vía usa los binarios publicados en la página de [releases](https://github.com/yoprogramo/wireguardext/releases). No requiere compilar nada.
+Esta vía usa los binarios publicados en la página de [releases](https://github.com/yoprogramo/wireguardext/releases). No requiere compilar nada. El binario del host es **auto-instalable**: no hace falta ningún script ni introducir el ID de la extensión (es fijo, ver [ID de extensión estable](#id-de-extensión-estable)).
 
-### 1. Cargar la extensión y obtener su ID
+### Opción A — Instalador de un comando (recomendada)
 
-1. Ve a [la última release](https://github.com/yoprogramo/wireguardext/releases/latest) y descarga `wireguardext-extension-vX.Y.Z.zip`.
-2. Descomprímelo en una carpeta permanente (por ejemplo `~/wireguardext-extension/`). No la borres después: Chrome la necesita.
-3. Abre `chrome://extensions`, activa el **modo desarrollador** y pulsa **Cargar descomprimida** → selecciona la carpeta del paso anterior.
-4. Copia el **ID** que aparece bajo el nombre de la extensión (32 caracteres). Lo necesitarás en el paso 2.
+**Linux / macOS** — ejecuta en una terminal:
 
-### 2. Descargar y registrar el host nativo
+```bash
+curl -fsSL https://yoprogramo.github.io/wireguardext/install.sh | bash
+```
 
-Descarga de [la misma release](https://github.com/yoprogramo/wireguardext/releases/latest) el paquete del host correspondiente a tu sistema operativo y arquitectura:
+**Windows** — abre PowerShell y ejecuta:
+
+```powershell
+irm https://yoprogramo.github.io/wireguardext/install.ps1 | iex
+```
+
+El comando detecta tu sistema y arquitectura, descarga el host de la última release, lo instala y lo registra en los navegadores Chromium detectados. No requiere administrador. (En Windows, ejecutado vía `irm | iex`, la ExecutionPolicy no estorba.)
+
+### Opción B — Instalación manual
+
+1. Descarga de [la última release](https://github.com/yoprogramo/wireguardext/releases/latest) el paquete del host correspondiente a tu sistema operativo y arquitectura:
 
 | Sistema | Arquitectura | Paquete |
 |---|---|---|
@@ -73,28 +83,32 @@ Descarga de [la misma release](https://github.com/yoprogramo/wireguardext/releas
 | Windows | x86_64 | `wireguardext-host-windows-amd64-vX.Y.Z.zip` |
 | Windows | ARM64 | `wireguardext-host-windows-arm64-vX.Y.Z.zip` |
 
-Cada paquete contiene: el binario del host, el instalador y el manifest de Native Messaging.
-
-**Linux / macOS** — extrae y ejecuta el instalador pasando el ID de la extensión:
+2. Extrae el paquete y ejecuta el binario con el subcomando `install`:
 
 ```bash
+# Linux / macOS
 tar xzf wireguardext-host-linux-amd64-vX.Y.Z.tar.gz
-./install.sh <ID_DE_LA_EXTENSION>
+./wireguardext-host install
 ```
-
-El instalador coloca el binario en `~/.local/share/wireguardext/`, genera el manifest de Native Messaging y lo registra en Chrome, Chromium, Edge, Brave y Vivaldi (los que detecte). No requiere root.
-
-**Windows** (PowerShell) — descomprime el zip, abre PowerShell **en la carpeta descomprimida** y ejecuta:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -ExtensionId <ID_DE_LA_EXTENSION>
+# Windows (cmd o PowerShell, en la carpeta extraída)
+.\wireguardext-host.exe install
 ```
 
-> El flag `-ExecutionPolicy Bypass` es necesario porque Windows trae la ejecución de scripts deshabilitada por defecto; solo afecta a esta ejecución. Si prefieres no ponerlo, desbloquea el permiso para tu usuario con `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` (una sola vez) y luego lanza `.\install.ps1 -ExtensionId <ID>`. Si al ejecutar te aparece el error «no se puede cargar porque la ejecución de scripts está deshabilitada en este sistema», es exactamente esa restricción: usa el flag `Bypass` del primer comando.
+El instalador copia el binario a `~/.local/share/wireguardext/` (Linux/macOS) o `%LOCALAPPDATA%\wireguardext\` (Windows, registro en `HKCU`), genera el manifest de Native Messaging y lo registra en Chrome, Chromium, Edge, Brave y Vivaldi (los que detecte). No requiere root ni administrador. En macOS se elimina el atributo *quarantine* del binario para que Gatekeeper no lo bloquee.
 
-Registra el manifest en `HKCU` (no requiere administrador) para Chrome y Edge.
+Para deshacer la instalación: `wireguardext-host uninstall`.
 
-Una vez completados ambos pasos (extensión cargada + host registrado con su ID), ya puedes usar WireGuardExt.
+### Cargar la extensión (si no la instalas desde la CWS)
+
+1. Ve a [la última release](https://github.com/yoprogramo/wireguardext/releases/latest) y descarga `wireguardext-extension-vX.Y.Z.zip`.
+2. Descomprímelo en una carpeta permanente (por ejemplo `~/wireguardext-extension/`). No la borres después: Chrome la necesita.
+3. Abre `chrome://extensions`, activa el **modo desarrollador** y pulsa **Cargar descomprimida** → selecciona la carpeta del paso anterior.
+
+No hace falta copiar ningún ID: el ID de la extensión es fijo y el instalador del host ya lo lleva horneado.
+
+Una vez completados ambos pasos (extensión cargada + host instalado), ya puedes usar WireGuardExt.
 
 ---
 
@@ -115,19 +129,26 @@ go build -o wireguardext-host .
 
 ### Registrar el host
 
-Usa los instaladores del repositorio (buscarán el binario recién compilado en `host/`):
+El binario recién compilado en `host/` se autoinstala directamente:
 
 ```bash
 # Linux / macOS
-./install/install.sh <ID_DE_LA_EXTENSION>
+./host/wireguardext-host install
 
 # Windows (PowerShell)
-powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -ExtensionId <ID_DE_LA_EXTENSION>
+.\host\wireguardext-host.exe install
+```
+
+También puedes usar los wrappers del repositorio `install/` (localizan el binario en `host/` o lo compilan con Go si hace falta y le pasan el subcomando `install`):
+
+```bash
+./install/install.sh     # Linux / macOS
+.\install\install.ps1    # Windows (PowerShell)
 ```
 
 ### Cargar la extensión
 
-Abre `chrome://extensions`, activa el **modo desarrollador**, **Cargar descomprimida** → selecciona la carpeta `extension/`. Copia el ID y úsalo en el instalador del host.
+Abre `chrome://extensions`, activa el **modo desarrollador**, **Cargar descomprimida** → selecciona la carpeta `extension/`.
 
 > Para reempaquetar todo para distribución, consulta [Empaquetado para distribución](#empaquetado-para-distribución).
 
@@ -137,15 +158,13 @@ El ID de **WireGuardExt** es siempre **`ngfheojelhaaceelejicpkdfagmhkoam`**, tan
 
 Esto se consigue incluyendo la **clave pública** de la extensión (`"key"`) en `extension/manifest.json`. Sin esa clave, Chrome calcularía el ID a partir de la ruta de la carpeta, dando un ID distinto en cada máquina o carpeta y obligando a reinstalar el host cada vez. Con la clave, el ID deriva de ella y queda fijo.
 
-Consecuencia práctica: **el host nativo se instala una sola vez** con ese ID y no hay que volver a registrarlo, aunque muevas la extensión de carpeta o la cargues en otro equipo (siendo en este el mismo manifest del host).
+Consecuencia práctica: **el host nativo se instala una sola vez** con ese ID y no hay que volver a registrarlo, aunque muevas la extensión de carpeta o la cargues en otro equipo (siendo en este el mismo manifest del host). El ID va **horneado** en el manifest que genera `wireguardext-host install`, así que la instalación no pide ningún dato:
 
 ```bash
-# Linux / macOS
-./install.sh ngfheojelhaaceelejicpkdfagmhkoam
-
-# Windows (PowerShell)
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -ExtensionId ngfheojelhaaceelejicpkdfagmhkoam
+wireguardext-host install
 ```
+
+> Si en desarrollo necesitas registrar el host contra otro ID (por ejemplo, una carga sin la clave pública), usa `wireguardext-host install --extension-id <ID>`.
 
 > El campo `key` es la clave **pública**, no compromete la firma que hace Google de la extensión en la tienda. Al generar el `.zip` que se sube a la Chrome Web Store, `build/package.sh` elimina automáticamente `key` del manifest (la tienda rechazaría un paquete con `key` embebida); solo se conserva en el árbol de fuentes para fijar el ID en desarrollo y en el `.zip` de las releases para carga descomprimida.
 
@@ -212,7 +231,7 @@ Genera en `dist/`:
 | Artefacto | Descripción |
 |---|---|
 | `wireguardext-extension-vX.Y.Z.zip` | Extensión lista para cargar en `chrome://extensions` |
-| `wireguardext-host-{linux,darwin,windows}-{amd64,arm64}-vX.Y.Z.{tar.gz,zip}` | Host nativo por plataforma, con instaladores y manifest NM incluidos |
+| `wireguardext-host-{linux,darwin,windows}-{amd64,arm64}-vX.Y.Z.{tar.gz,zip}` | Host nativo por plataforma (binario auto-instalable + README) |
 
 El host se compila con `CGO_ENABLED=0` (totalmente estático) y `-trimpath -ldflags="-s -w"` (binario optimizado). La versión se lee automáticamente del `manifest.json` de la extensión.
 

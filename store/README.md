@@ -17,7 +17,7 @@ Guárdalas en esta carpeta con estos nombres:
 | `screenshots/02-popup-disconnected.png` | El popup recién abierto, desconectado, con el selector de perfil y el botón azul «Connect». | Desconecta y captura el popup. |
 | `screenshots/03-options-list.png` | La página de opciones con 2–3 perfiles en la lista (muestra los endpoint y direcciones). | `chrome-extension://<id>/options/options.html` con varios perfiles creados. |
 | `screenshots/04-options-form.png` | El formulario de edición de un perfil (campos PrivateKey, Address, Endpoint, AllowedIPs…). | Pulsa «+ New profile» o «Edit» y captura el formulario rellenado. |
-| `screenshots/05-onboarding.png` (opcional) | La página de onboarding con el ID de extensión y los pasos de instalación del host. | Abre el popup sin host instalado → «Install the host component» → captura la pestaña. |
+| `screenshots/05-onboarding.png` (opcional) | La página de onboarding con el comando de instalación del host (un solo comando para el SO del usuario) y el botón de comprobación. | Abre el popup sin host instalado → «Install the host component» → captura la pestaña. |
 
 **Consejos:**
 - Usa el **modo navegador en inglés** (`chrome://settings/languages`) para
