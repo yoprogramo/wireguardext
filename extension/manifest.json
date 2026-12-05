@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_ext_name__",
   "short_name": "WireGuardExt",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "__MSG_ext_description__",
 
   "_key_doc": "Clave pública de la extensión (extraída del .crx de la Chrome Web Store). Fija el ID de extensión a 'ngfheojelhaaceelejicpkdfagmhkoam' aunque se cargue descomprimida, para que el native messaging host no haya que reinstalarlo. Este campo se elimina del .zip que se sube a la tienda (ver build/package.sh).",
