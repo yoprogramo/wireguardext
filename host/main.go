@@ -3,13 +3,15 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 // main es el entry point del native messaging host.
 //
 // Con argumentos, ejecuta subcomandos de administración del propio binario
-// (install / uninstall / version / help — ver install.go). Sin argumentos se
-// comporta como native messaging host: se comunica con la extensión por
+// (install / uninstall / version / help — ver install.go). Chrome pasa el
+// origen de la extensión y, en Windows, también el identificador de ventana.
+// Con ese origen o sin argumentos, se comunica con la extensión por
 // stdin/stdout usando el protocolo Native Messaging de Chrome (mensajes JSON
 // con prefijo de longitud de 4 bytes). Todo logging de diagnóstico va a
 // stderr, que Chrome captura en su log interno.
@@ -20,7 +22,7 @@ import (
 //  3. Enviar respuesta(s) a stdout.
 //  4. Repetir hasta EOF en stdin (la extensión cerró el port o el navegador cerró).
 func main() {
-	if len(os.Args) > 1 {
+	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "chrome-extension://") {
 		switch os.Args[1] {
 		case "install":
 			os.Exit(runInstall(os.Args[2:]))

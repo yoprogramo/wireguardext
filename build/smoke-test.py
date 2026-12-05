@@ -67,7 +67,7 @@ def main():
 
     print(f"Probando host: {binary}")
     proc = subprocess.Popen(
-        [binary],
+        [binary, "chrome-extension://ngfheojelhaaceelejicpkdfagmhkoam/", "--parent-window=0"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

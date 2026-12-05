@@ -60,8 +60,7 @@ async function render() {
   // Cargar estado actual desde el SW.
   try {
     const status = await sendCommand("getStatus");
-    // Si el host no está instalado / no responde, el SW lo señala.
-    if (status?.hostMissing || status?.host === null || status?.host === undefined) {
+    if (status.hostMissing) {
       showHostMissing();
     } else if (status?.host?.running) {
       currentProfileId = status.state?.activeProfileId;
@@ -73,6 +72,7 @@ async function render() {
       hideMeta();
     }
   } catch (e) {
+    hideMeta();
     showError(t("error_no_host", e.message));
     uiState = "error";
   }

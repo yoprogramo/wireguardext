@@ -101,13 +101,13 @@ async function handleCommand(message) {
     case "getStatus": {
       // Si el host nativo no está instalado, lo señalamos explícitamente para
       // que la UI pueda mostrar el onboarding en vez de un error genérico.
-      if (native.isHostMissing()) {
-        const state = await storage.getState();
-        return { host: null, hostMissing: true, state };
-      }
-      const st = await native.status().catch(() => null);
       const state = await storage.getState();
-      return { host: st, state };
+      try {
+        return { host: await native.status(), state };
+      } catch (e) {
+        if (native.isHostMissing()) return { host: null, hostMissing: true, state };
+        throw e;
+      }
     }
 
     case "testHost":
@@ -162,7 +162,7 @@ native.subscribe((msg) => {
   if (msg.type === "log") {
     console.log(`[wireproxy ${msg.level}]`, msg.message);
   } else if (msg.type === "disconnected") {
-    console.warn("[host] desconectado");
+    console.warn("[host] desconectado", msg.message || "");
   } else if (msg.type === "error") {
     console.error("[host] error:", msg.message);
   }

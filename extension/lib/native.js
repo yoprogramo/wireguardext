@@ -3,7 +3,7 @@
 // Expone una API basada en promesas sobre chrome.runtime.connectNative.
 // Gestiona:
 //   - Reconexión con backoff exponencial.
-//   - Cola de comandos mientras se reconecta.
+//   - Seguimiento de comandos pendientes de respuesta.
 //   - Despacho de respuestas y notificaciones asíncronas (log, started, stopped).
 //
 // Cada mensaje del host tiene {type, ...}. Los types esperados:
@@ -18,9 +18,8 @@ let port = null;
 let connected = false;
 let reconnecting = false;
 let reconnectAttempts = 0;
-// True si connectNative falló inmediatamente: el host nativo no está instalado
-// o no está registrado para esta extensión. Permite a la UI distinguir este
-// caso de otros errores (túnel caído, perfil inválido, etc.).
+let connectionError;
+// Chrome informa de un registro ausente a través de onDisconnect.
 let hostMissing = false;
 
 // Lista de callbacks pendientes: uno por comando en vuelo, en orden FIFO.
@@ -32,25 +31,12 @@ const listeners = new Set();
 
 /** Conecta (o reconecta) al host nativo. */
 function connect() {
-  if (port) return;
+  if (port || reconnecting) return;
   try {
     port = chrome.runtime.connectNative(HOST_NAME);
   } catch (e) {
-    // connectNative lanza síncronamente cuando el host no existe en el
-    // manifest de Native Messaging registrado en el SO.
-    hostMissing = true;
-    notifyError("No se pudo conectar con el host: " + e.message);
-    scheduleReconnect();
-    return;
-  }
-
-  // Si connectNative no lanzó, pero chrome.runtime.lastError indica que el
-  // sistema no encontró el host, chrome-runtime marcará un error aquí mismo.
-  if (chrome.runtime.lastError) {
-    hostMissing = true;
-    const msg = chrome.runtime.lastError.message;
-    port = null;
-    notifyError("No se pudo conectar con el host: " + msg);
+    connectionError = new Error("No se pudo conectar con el host: " + e.message);
+    notifyError(connectionError.message);
     scheduleReconnect();
     return;
   }
@@ -58,30 +44,23 @@ function connect() {
   port.onMessage.addListener(onMessage);
   port.onDisconnect.addListener(onDisconnect);
   connected = true;
-  hostMissing = false;
-  reconnecting = false;
-  reconnectAttempts = 0;
 }
 
 /** Maneja la desconexión del port. */
 function onDisconnect() {
-  const wasNeverConnected = !connected;
+  const reason = chrome.runtime.lastError?.message;
   port = null;
   connected = false;
-  // Si nunca llegamos a estar conectados, el host casi seguro no está
-  // instalado / registrado (no es una caída de un túnel que funcionaba).
-  if (wasNeverConnected && chrome.runtime.lastError) {
-    hostMissing = true;
-  }
+  hostMissing = reason === "Specified native messaging host not found.";
   // Rechazar todos los comandos pendientes: el host se fue.
-  const err = new Error("Conexión con el host cerrada");
+  connectionError = new Error(reason || "Conexión con el host cerrada");
   for (const entry of pending.splice(0)) {
-    entry.reject(err);
+    entry.reject(connectionError);
   }
   // Notificar a los suscriptores.
   for (const cb of listeners) {
     try {
-      cb({ type: "disconnected" });
+      cb({ type: "disconnected", message: reason });
     } catch (_) {
       /* ignore */
     }
@@ -103,6 +82,9 @@ function scheduleReconnect() {
 
 /** Procesa un mensaje entrante del host. */
 function onMessage(msg) {
+  reconnectAttempts = 0;
+  hostMissing = false;
+  connectionError = undefined;
   // Respuestas a comandos: started, stopped, pong, status, error.
   // Los emparejamos con la próxima callback pendiente cuyo `match` aplique.
   if (msg.type === "started" || msg.type === "stopped" || msg.type === "pong" || msg.type === "status" || msg.type === "error") {
@@ -153,7 +135,7 @@ function notifyError(message) {
 function sendCommand(message, match, timeoutMs = 15000) {
   return new Promise((resolve, reject) => {
     if (!connected || !port) {
-      reject(new Error("No hay conexión con el host nativo"));
+      reject(connectionError || new Error("No hay conexión con el host nativo"));
       return;
     }
     const entry = { resolve, reject, match };
@@ -177,7 +159,7 @@ function sendCommand(message, match, timeoutMs = 15000) {
     } catch (e) {
       const idx = pending.indexOf(entry);
       if (idx !== -1) pending.splice(idx, 1);
-      reject(new Error("No se pudo enviar mensaje: " + e.message));
+      entry.reject(new Error("No se pudo enviar mensaje: " + e.message));
     }
   });
 }

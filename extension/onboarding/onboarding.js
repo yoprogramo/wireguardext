@@ -75,7 +75,7 @@ btnCheck.addEventListener("click", async () => {
   statusMsg.textContent = t("onboarding_status_checking");
   try {
     const status = await sendCommand("getStatus");
-    if (status?.hostMissing || !status?.host) {
+    if (status.hostMissing) {
       statusMsg.className = "status missing";
       statusMsg.textContent = t("onboarding_status_missing");
     } else {
@@ -84,6 +84,6 @@ btnCheck.addEventListener("click", async () => {
     }
   } catch (e) {
     statusMsg.className = "status missing";
-    statusMsg.textContent = t("onboarding_status_missing");
+    statusMsg.textContent = t("error_no_host", e.message);
   }
 });
