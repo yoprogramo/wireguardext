@@ -30,11 +30,25 @@ export function isValidCIDR(cidr) {
   const slash = trimmed.lastIndexOf("/");
   if (slash === -1) return false;
   const ip = trimmed.slice(0, slash);
-  const prefix = Number(trimmed.slice(slash + 1));
+  const prefixText = trimmed.slice(slash + 1);
+  if (!/^\d+$/.test(prefixText)) return false;
+  const prefix = Number(prefixText);
   if (!Number.isInteger(prefix)) return false;
   // IPv4: prefijo 0-32, IPv6: 0-128
-  if (ip.includes(":")) return prefix >= 0 && prefix <= 128;
+  if (ip.includes(":")) {
+    return isValidIPv6(ip) && prefix >= 0 && prefix <= 128;
+  }
   return isValidIPv4(ip) && prefix >= 0 && prefix <= 32;
+}
+
+function isValidIPv6(ip) {
+  if (!/^[0-9a-fA-F:.]+$/.test(ip) || !ip.includes(":")) return false;
+  try {
+    new URL(`http://[${ip}]/`);
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 function isValidIPv4(ip) {
@@ -66,13 +80,12 @@ export function validateProfile(profile) {
   if (!isValidKey(iface.privateKey)) {
     errors.privateKey = "Clave privada inválida (debe ser base64 de 32 bytes)";
   }
-  if (!isValidCIDR(iface.address)) {
-    errors.address = "Address inválido (ej. 10.0.0.2/32)";
+  if (typeof iface.address !== "string" || !iface.address.split(",").every(isValidCIDR)) {
+    errors.address = "Address inválido (ej. 10.0.0.2/32, fd00::2/128)";
   }
   if (iface.dns && iface.dns.trim() !== "") {
-    // DNS puede ser IP o IP:puerto; aceptamos IP simple
-    const dnsHost = iface.dns.split(":")[0];
-    if (!isValidIPv4(dnsHost) && !dnsHost.includes(":")) {
+    const dnsHost = iface.dns.trim();
+    if (!isValidIPv4(dnsHost) && !isValidIPv6(dnsHost)) {
       errors.dns = "DNS inválido (debe ser una IP)";
     }
   }
@@ -88,8 +101,8 @@ export function validateProfile(profile) {
   if (!isValidEndpoint(peer.endpoint)) {
     errors.endpoint = "Endpoint inválido (formato host:puerto)";
   }
-  if (peer.allowedIPs && peer.allowedIPs.trim() !== "" && !isValidCIDR(peer.allowedIPs)) {
-    errors.allowedIPs = "AllowedIPs inválido (ej. 0.0.0.0/0)";
+  if (peer.allowedIPs && peer.allowedIPs.trim() !== "" && !peer.allowedIPs.split(",").every(isValidCIDR)) {
+    errors.allowedIPs = "AllowedIPs inválido (ej. 0.0.0.0/0, ::/0)";
   }
   if (peer.presharedKey && peer.presharedKey.trim() !== "" && !isValidKey(peer.presharedKey)) {
     errors.presharedKey = "PresharedKey inválida (base64 de 32 bytes)";
