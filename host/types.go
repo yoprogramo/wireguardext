@@ -1,11 +1,15 @@
 package main
 
-import "net/netip"
+import (
+	"fmt"
+	"net/netip"
+	"strings"
+)
 
 // HostVersion es la versión del native messaging host.
 // Se mantiene alineada con la versión de la extensión (manifest.json):
 // extensión y host se versionan juntos como una unidad.
-const HostVersion = "0.2.7"
+const HostVersion = "0.2.8"
 
 // NativeMessagingHost es el nombre registrado del host. Debe coincidir con:
 //   - el campo "name" del manifest de Native Messaging que genera
@@ -27,7 +31,7 @@ type Profile struct {
 type InterfaceConfig struct {
 	// PrivateKey en base64 (32 bytes). Obligatorio.
 	PrivateKey string `json:"privateKey"`
-	// Address es la IP virtual del túnel con máscara, ej. "10.0.0.2/32".
+	// Address contiene CIDR separados por comas, ej. "10.0.0.2/32, fd00::2/128".
 	Address string `json:"address"`
 	// DNS opcional, ej. "1.1.1.1".
 	DNS string `json:"dns"`
@@ -41,7 +45,7 @@ type PeerConfig struct {
 	PublicKey string `json:"publicKey"`
 	// Endpoint en formato host:puerto (UDP). Obligatorio.
 	Endpoint string `json:"endpoint"`
-	// AllowedIPs como string CIDR, normalmente "0.0.0.0/0".
+	// AllowedIPs como lista de CIDR separados por comas, ej. "0.0.0.0/0, ::/0".
 	AllowedIPs string `json:"allowedIPs"`
 	// PresharedKey opcional en base64.
 	PresharedKey string `json:"presharedKey"`
@@ -85,12 +89,16 @@ type OutgoingMessage struct {
 
 // --- Helpers de conversión Profile -> tipos de wireproxy ---
 
-// toWireguardDeviceAddresses parsea Address ("10.0.0.2/32") en una lista de
-// direcciones netip.Addr (la parte de red se descarta para CreateNetTUN).
+// toWireguardDeviceAddresses convierte cada CIDR en una dirección para CreateNetTUN.
 func (p *Profile) toWireguardDeviceAddresses() ([]netip.Addr, error) {
-	prefix, err := netip.ParsePrefix(p.Interface.Address)
-	if err != nil {
-		return nil, err
+	var addrs []netip.Addr
+	for _, entry := range strings.Split(p.Interface.Address, ",") {
+		entry = strings.TrimSpace(entry)
+		prefix, err := netip.ParsePrefix(entry)
+		if err != nil {
+			return nil, fmt.Errorf("%q: %w", entry, err)
+		}
+		addrs = append(addrs, prefix.Addr())
 	}
-	return []netip.Addr{prefix.Addr()}, nil
+	return addrs, nil
 }

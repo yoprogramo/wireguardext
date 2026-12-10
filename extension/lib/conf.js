@@ -31,7 +31,7 @@ export function parseWireGuardConf(text) {
 
   const baseInterface = {
     privateKey: iface.PrivateKey ?? "",
-    address: firstIPv4(iface.Address) ?? iface.Address ?? "",
+    address: iface.Address ?? "",
     dns: firstDNS(iface.DNS) ?? "",
     mtu: toInt(iface.MTU) || 0,
   };
@@ -99,7 +99,11 @@ function tokenize(text) {
     const value = line.slice(eq + 1).trim();
 
     if (current === "interface") {
-      iface[key] = value;
+      if (key === "Address" && iface[key]) {
+        iface[key] += ", " + value;
+      } else {
+        iface[key] = value;
+      }
     } else if (current === "peer") {
       peer[key] = value;
     }
@@ -169,13 +173,6 @@ export async function importConfFiles(files) {
 }
 
 // --- Helpers ---
-
-/** De "10.0.0.2/32, fd00::2/128" toma el primer IPv4 (o el primero si no hay v4). */
-function firstIPv4(address) {
-  if (!address) return null;
-  const parts = address.split(",").map((s) => s.trim());
-  return parts.find((p) => !p.includes(":")) ?? parts[0] ?? null;
-}
 
 /** De "1.1.1.1, 8.8.8.8" toma el primer DNS (ignora puertos tipo 1.1.1.1:53). */
 function firstDNS(dns) {

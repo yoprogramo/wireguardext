@@ -180,7 +180,7 @@ wireguardext-host install
    - Se aceptan varios `.conf` a la vez y `.conf` con varios `[Peer]` (genera un perfil por peer).
    - Cada perfil se puede **Exportar** de vuelta a `.conf` desde su botón correspondiente.
 3. Los campos de cada perfil son los estándar de WireGuard:
-   - **Clave privada** (PrivateKey) y **Address** (IP del túnel, ej. `10.0.0.2/32`).
+   - **Clave privada** (PrivateKey) y **Address** (direcciones del túnel separadas por comas, ej. `10.0.0.2/32, fd00::2/128`).
    - **Clave pública del peer**, **Endpoint** (`host:puerto`), **AllowedIPs** (`0.0.0.0/0` para todo).
 4. Pulsa el icono de la extensión → selecciona el perfil → **Conectar**.
 5. Verifica en `https://ifconfig.me` que tu IP cambió.

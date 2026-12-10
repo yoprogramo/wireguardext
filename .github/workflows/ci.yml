@@ -30,6 +30,10 @@ jobs:
         working-directory: host
         run: go vet ./...
 
+      - name: go test
+        working-directory: host
+        run: go test ./...
+
       - name: go build
         working-directory: host
         run: go build -o /dev/null .
@@ -81,6 +85,9 @@ jobs:
 
       - name: JSON válido
         run: python3 -c "import json; json.load(open('extension/manifest.json'))"
+
+      - name: Test de importación y validación de AllowedIPs
+        run: node build/test-allowed-ips.mjs
 
       - name: Empaquetar extensión (zip)
         run: |

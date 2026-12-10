@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"strings"
 	"sync"
 
 	socks5 "github.com/things-go/go-socks5"
@@ -198,12 +199,17 @@ func buildConfiguration(p *Profile, socksPort int) (*wp.Configuration, error) {
 	}
 
 	allowedStr := p.Peer.AllowedIPs
-	if allowedStr == "" {
+	if strings.TrimSpace(allowedStr) == "" {
 		allowedStr = "0.0.0.0/0"
 	}
-	allowedPrefix, err := netip.ParsePrefix(allowedStr)
-	if err != nil {
-		return nil, fmt.Errorf("AllowedIPs inválido %q: %w", allowedStr, err)
+	var allowedPrefixes []netip.Prefix
+	for _, entry := range strings.Split(allowedStr, ",") {
+		entry = strings.TrimSpace(entry)
+		prefix, err := netip.ParsePrefix(entry)
+		if err != nil {
+			return nil, fmt.Errorf("AllowedIPs inválido %q: %w", entry, err)
+		}
+		allowedPrefixes = append(allowedPrefixes, prefix)
 	}
 
 	// El endpoint puede ser "host:puerto" con host como IP o como nombre DNS.
@@ -222,7 +228,7 @@ func buildConfiguration(p *Profile, socksPort int) (*wp.Configuration, error) {
 		PreSharedKey: presharedHex,
 		Endpoint:     strPtr(endpoint),
 		KeepAlive:    p.Peer.PersistentKeepalive,
-		AllowedIPs:   []netip.Prefix{allowedPrefix},
+		AllowedIPs:   allowedPrefixes,
 	}
 
 	deviceConf := &wp.DeviceConfig{
@@ -235,7 +241,14 @@ func buildConfiguration(p *Profile, socksPort int) (*wp.Configuration, error) {
 
 	// No usamos Routines de wireproxy (las gestionamos nosotros para poder cerrar).
 	// Necesitamos un ResolveConfig válido para StartWireguard.
-	resolve := &wp.ResolveConfig{ResolveStrategy: "ipv4"}
+	resolveStrategy := "ipv6"
+	for _, addr := range addrs {
+		if addr.Is4() {
+			resolveStrategy = "ipv4"
+			break
+		}
+	}
+	resolve := &wp.ResolveConfig{ResolveStrategy: resolveStrategy}
 
 	return &wp.Configuration{
 		Device:   deviceConf,
